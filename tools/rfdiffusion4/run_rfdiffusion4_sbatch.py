@@ -54,4 +54,10 @@ def build_rfdiffusion4_manifest(ctx: ManifestCtx[RFdiffusion4Args]) -> list[tupl
     out_dir = str(ctx.out_dir.resolve())
     num_designs = ctx.args.num_designs
     batch_size = ctx.args.batch_size
+    if ctx.args.table is None:
+        # A root run has no parent table for collect to iterate. RFD4 names outputs
+        # <spec key>_<i>, so the spec's top-level keys are the root designs.
+        import yaml
+        names = [str(k) for k in yaml.safe_load(Path(spec).read_text())]
+        ctx.write_meta(root_designs=names)
     return [("rfd4", spec, out_dir, str(num_designs), str(batch_size))]
