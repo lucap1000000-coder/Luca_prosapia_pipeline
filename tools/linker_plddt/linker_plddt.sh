@@ -7,9 +7,7 @@
 set -uo pipefail
 source "${SAPIA_PRELUDE:?}"
 
-set +u
-source "${SAPIA_ACTIVATE_LINKER_PLDDT:?set SAPIA_ACTIVATE_LINKER_PLDDT in your .env to a tool activation script}"
-set -u
+sapia_activate SAPIA_ACTIVATE_LINKER_PLDDT
 
 name=$(echo "$SAPIA_LINE" | cut -f1)
 src=$(echo "$SAPIA_LINE" | cut -f2)

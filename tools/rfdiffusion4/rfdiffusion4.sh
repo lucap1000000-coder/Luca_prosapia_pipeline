@@ -9,9 +9,7 @@
 set -euo pipefail
 source "${SAPIA_PRELUDE:?}"
 
-set +u
-source "${SAPIA_ACTIVATE_RFD4:?set SAPIA_ACTIVATE_RFD4 in your .env to a tool activation script}"
-set -u
+sapia_activate SAPIA_ACTIVATE_RFD4
 
 SPEC=$(echo "$SAPIA_LINE" | cut -f2)
 OUT_DIR=$(echo "$SAPIA_LINE" | cut -f3)

@@ -7,9 +7,7 @@
 set -uo pipefail
 source "${SAPIA_PRELUDE:?}"
 
-set +u
-source "${SAPIA_ACTIVATE_TRIMER_MODEL:?set SAPIA_ACTIVATE_TRIMER_MODEL_BUILDER in your .env}"
-set -u
+sapia_activate SAPIA_ACTIVATE_TRIMER_MODEL
 
 name=$(echo "$SAPIA_LINE" | cut -f1)
 src=$(echo "$SAPIA_LINE" | cut -f2)

@@ -7,9 +7,7 @@
 set -uo pipefail
 source "${SAPIA_PRELUDE:?}"
 
-set +u
-source "${SAPIA_ACTIVATE_TRIMER_SEQUENCE:?set SAPIA_ACTIVATE_TRIMER_SEQUENCE in your .env}"
-set -u
+sapia_activate SAPIA_ACTIVATE_TRIMER_SEQUENCE
 
 name=$(echo "$SAPIA_LINE" | cut -f1)
 seq_path=$(echo "$SAPIA_LINE" | cut -f2)

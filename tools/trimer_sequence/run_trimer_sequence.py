@@ -45,7 +45,7 @@ def build_trimer_sequence_manifest(ctx: ManifestCtx[TrimerSequenceArgs]) -> list
     native_seq = info["native_sequence"]
     seq_col = ctx.args.sequence_column
 
-    out_dir = ctx.out_dir
+    out_dir = ctx.submission_dir
     out_dir.mkdir(parents=True, exist_ok=True)
 
     manifest_rows = []

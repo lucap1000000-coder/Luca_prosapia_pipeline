@@ -51,7 +51,7 @@ def add_rfdiffusion4_args(parser: ArgumentParser) -> None:
 
 def build_rfdiffusion4_manifest(ctx: ManifestCtx[RFdiffusion4Args]) -> list[tuple[str, ...]]:
     spec = str(Path(ctx.args.spec).resolve())
-    out_dir = str(ctx.out_dir.resolve())
+    out_dir = str(ctx.submission_dir.resolve())
     num_designs = ctx.args.num_designs
     batch_size = ctx.args.batch_size
     if ctx.args.table is None:
