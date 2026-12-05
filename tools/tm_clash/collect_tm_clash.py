@@ -1,26 +1,29 @@
-from __future__ import annotations
 import json
-from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import Iterable
 
-if TYPE_CHECKING:
-    from prosapia.core import CollectCtx
+import pandas as pd
 
-NA = float("nan")
+from prosapia.core import Collected, CollectCtx, CollectEach, DesignCtx
+
+# Leaf-prefixed by the framework: tm_clash_min, tm_clash_linker_len
+KEYS = {"min": "tm_clash_min", "linker_len": "linker_length"}
 
 
-def collect_tm_clash(ctx: CollectCtx):
-    out_dir = ctx.out_dir
-    for name in ctx.df.index:
-        result_path = out_dir / f"{name}.json"
-        if not result_path.exists():
-            yield ctx.missing(name)
-            continue
+def collect_tm_clash(ctx: CollectCtx) -> CollectEach:
+    files = {p.stem: p for p in ctx.out_dir.glob("*.json")}
+    na = {k: pd.NA for k in KEYS}
+
+    def one(d: DesignCtx) -> Iterable[Collected]:
+        f = files.get(d.name)
+        if f is None:
+            yield Collected(status=f"missing: no .json for {d.name}", data=na)
+            return
         try:
-            data = json.loads(result_path.read_text())
-            yield ctx.ok(name, {
-                "tm_clash_min": data.get("tm_clash_min", NA),
-                "tm_clash_linker_len": data.get("linker_length", NA),
-            })
+            m = json.loads(f.read_text())
+            data = {k: m.get(src, pd.NA) for k, src in KEYS.items()}
         except Exception as e:
-            yield ctx.error(name, str(e))
+            yield Collected(status=f"error: {e}", data=na)
+            return
+        yield Collected(data=data, path=f)
+
+    return one

@@ -10,7 +10,7 @@ TOOL = Tool(
     action="update",
     description="Minimum CA-CA distance between the designed linker and its symmetry neighbour in the SlyB C12 ring.",
     default_script=str(Path(__file__).parent / "linker_clash.sh"),
-    default_input_column="rfdiffusion3_path",
+    default_input_column="rfdiffusion4_path",
     build_manifest_fn=build_linker_clash_manifest,
     collect_fn=collect_linker_clash,
 )

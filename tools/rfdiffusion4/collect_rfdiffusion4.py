@@ -16,7 +16,7 @@ import pandas as pd
 
 from prosapia.core import Collected, CollectCtx, CollectEach, DesignCtx
 
-KEYS = ("path", "sequence", "linker_len")
+KEYS = ("path", "sequence", "linker_len", "subunit_len", "subunit_sequence", "tm_start", "tm_end")
 
 
 def _cif_map(samples_dir: Path) -> dict[str, Path]:
@@ -46,10 +46,12 @@ def collect_rfdiffusion4(ctx: CollectCtx) -> CollectEach:
         if row_json.is_file():
             # Per-row layout: everything under row_dir belongs to this design, no name matching.
             children = _cif_map(row_dir / "inference_samples")
-            subunit_len = json.loads(row_json.read_text()).get("subunit_len")
+            row_info = json.loads(row_json.read_text())
+            subunit_len = row_info.get("subunit_len")
         else:
             children = {k: v for k, v in root_cifs.items() if k.startswith(d.name + "_") or k == d.name}
             subunit_len = root_subunit_len
+            row_info = {}
 
         for design_name, cif_path in sorted(children.items()):
             try:
@@ -60,7 +62,17 @@ def collect_rfdiffusion4(ctx: CollectCtx) -> CollectEach:
                 yield Collected(
                     name=design_name,
                     parent=d.name,
-                    data={"path": str(cif_path), "sequence": seq, "linker_len": linker_len},
+                    data={
+                        "path": str(cif_path),
+                        "sequence": seq,
+                        "linker_len": linker_len,
+                        # Stamped on the child so later tools read them through `lookup`,
+                        # the same way they read `rfdiffusion4_linker_len`.
+                        "subunit_len": int(subunit_len) if subunit_len else pd.NA,
+                        "subunit_sequence": row_info.get("subunit_sequence") or pd.NA,
+                        "tm_start": row_info.get("tm_start") if row_info.get("tm_start") is not None else pd.NA,
+                        "tm_end": row_info.get("tm_end") if row_info.get("tm_end") is not None else pd.NA,
+                    },
                 )
             except Exception as e:
                 yield Collected(

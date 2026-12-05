@@ -31,8 +31,9 @@ from prosapia.core import CommonArgs, ManifestCtx
 
 RING_KEYS = (
     "a_start", "a_end", "b_start", "b_end", "l_start", "l_end", "c_start", "c_end",
-    "chain_l", "chain_c", "subunit_len",
+    "chain_l", "chain_c", "subunit_len", "subunit_sequence",
 )
+OPTIONAL_KEYS = ("tm_start", "tm_end")  # recorded when the ring_trim run had them
 
 
 class RFdiffusion4Args(CommonArgs):
@@ -124,6 +125,10 @@ def _int(v) -> int:
     return int(float(v))
 
 
+def _missing(v) -> bool:
+    return v is None or str(v) in ("", "nan", "<NA>", "None")
+
+
 def build_rfdiffusion4_manifest(ctx: ManifestCtx[RFdiffusion4Args]) -> list[tuple[str, ...]]:
     a = ctx.args
     num_designs, batch_size = a.num_designs, a.batch_size
@@ -157,10 +162,11 @@ def build_rfdiffusion4_manifest(ctx: ManifestCtx[RFdiffusion4Args]) -> list[tupl
     for name in ready.index:
         name = str(name)
         vals = {k: get(name, prefix + k) for k in RING_KEYS}
-        missing = [prefix + k for k, v in vals.items() if v is None or str(v) in ("", "nan", "<NA>")]
+        missing = [prefix + k for k, v in vals.items() if _missing(v)]
         if missing:
             raise ValueError(f"{name}: missing {missing}. Did ring_trim run and get collected for this row?")
-        r = {k: (str(v) if k.startswith("chain_") else _int(v)) for k, v in vals.items()}
+        r = {k: (str(v) if k.startswith("chain_") or k == "subunit_sequence" else _int(v)) for k, v in vals.items()}
+        tm = {k: (None if _missing(get(name, prefix + k)) else _int(get(name, prefix + k))) for k in OPTIONAL_KEYS}
         context = str(Path(str(ready.at[name, a.input_column])).resolve())
 
         row_dir = (ctx.submission_dir / name).resolve()
@@ -168,7 +174,7 @@ def build_rfdiffusion4_manifest(ctx: ManifestCtx[RFdiffusion4Args]) -> list[tupl
         spec_path = row_dir / "spec.yaml"
         spec_path.write_text(yaml.dump(make_spec(name, context, r, lo, hi), Dumper=_QuotedDumper, sort_keys=False))
         (row_dir / "row.json").write_text(
-            json.dumps({"name": name, "context": context, "linker_range": [lo, hi], **r}, indent=2)
+            json.dumps({"name": name, "context": context, "linker_range": [lo, hi], **r, **tm}, indent=2)
         )
         rows.append(("rfd4", str(spec_path), str(row_dir), str(num_designs), str(batch_size)))
     return rows

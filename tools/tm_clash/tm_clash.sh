@@ -41,7 +41,7 @@ linker_res = residues[subunit_len:len(residues)-subunit_len]
 # TM residues in subunit B: position subunit_len + (tm_start - contig_start) to subunit_len + (tm_end - contig_start)
 # In absolute residue numbering, subunit B starts at subunit_len+1
 # TM helix in B: offset by subunit_len from original numbering
-b_offset = subunit_len
+b_offset = subunit_len + len(linker_res)  # B starts after the linker
 tm_b_res = [r for r in residues if b_offset + tm_start <= residues.index(r) + 1 <= b_offset + tm_end]
 
 if not linker_res or not tm_b_res:

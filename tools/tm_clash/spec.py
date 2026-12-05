@@ -10,7 +10,7 @@ TOOL = Tool(
     action="update",
     description="Minimum CA-CA distance between the designed linker and the TM helix residues of subunit B.",
     default_script=str(Path(__file__).parent / "tm_clash.sh"),
-    default_input_column="rfdiffusion3_path",
+    default_input_column="rfdiffusion4_path",
     build_manifest_fn=build_tm_clash_manifest,
     collect_fn=collect_tm_clash,
 )

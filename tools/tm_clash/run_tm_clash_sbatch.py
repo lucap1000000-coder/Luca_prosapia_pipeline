@@ -36,13 +36,30 @@ def add_tm_clash_args(parser: ArgumentParser) -> None:
     )
 
 
+# Stamped on every RFD4 child by the collector; older runs carry plain columns instead.
+SUBUNIT_LEN_COLS = ("rfdiffusion4_subunit_len", "subunit_len")
+TM_START_COLS = ("rfdiffusion4_tm_start", "tm_start")
+TM_END_COLS = ("rfdiffusion4_tm_end", "tm_end")
+
+
+def _first(ctx: ManifestCtx, name: str, cols: tuple[str, ...], what: str) -> int:
+    """First non-empty value of ``cols`` for this design, read through the lineage."""
+    for col in cols:
+        v = ctx.lookup(name, col)
+        if not pd.isna(v):
+            return int(float(v))
+    raise ValueError(f"{name}: no {what} found (looked for {list(cols)}; pass --{what.replace('_', '-')} to set it).")
+
+
 def build_tm_clash_manifest(ctx: ManifestCtx[TmClashArgs]) -> list[tuple[str, ...]]:
     manifest_rows: list[tuple[str, ...]] = []
     for name in ctx.ready.index:
         name = cast(str, name)
         src = str(ctx.ready.at[name, ctx.args.input_column])
-        subunit_len = int(ctx.ready.at[name, "subunit_len"])
-        tm_start = ctx.args.tm_start or int(ctx.ready.at[name, "tm_start"]) if "tm_start" in ctx.ready.columns else 63
-        tm_end = ctx.args.tm_end or int(ctx.ready.at[name, "tm_end"]) if "tm_end" in ctx.ready.columns else 100
+        subunit_len = _first(ctx, name, SUBUNIT_LEN_COLS, "subunit_len")
+        # The flag wins; otherwise the table. (The old one-liner fell back to 63/100 whenever the
+        # table had no tm column, even with --tm-start given.)
+        tm_start = getattr(ctx.args, "tm_start", None) or _first(ctx, name, TM_START_COLS, "tm_start")
+        tm_end = getattr(ctx.args, "tm_end", None) or _first(ctx, name, TM_END_COLS, "tm_end")
         manifest_rows.append((name, src, str(subunit_len), str(tm_start), str(tm_end)))
     return manifest_rows
